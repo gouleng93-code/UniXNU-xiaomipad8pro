@@ -48,7 +48,9 @@ bash tooling/ci/with-kernelcache.sh bash -c '
   cp "$K" "$OUT/kernel-k273-native.macho"
   PIANO_K27_TREE=$T K27_KERNEL=$K KC_BASE=$K273_KC KC_BUILDER=k27/kc-build273-piano.py PIANO_ADT_IDENTITY=configs/k273-adt.toml \
     PIANO_STOP_AFTER=kexts bash tooling/k27/build-native-image.sh
-'
+' 2>&1 | tee "$OUT/kexts-build.log"
+rc=${PIPESTATUS[0]}
+[ "$rc" -eq 0 ] || { echo "kexts build failed rc=$rc"; tail -80 "$OUT/kexts-build.log"; exit "$rc"; }
 # our objects only (out/native-kexts/NAME/*.o, no generated headers or host-test outputs) and the descriptors; nothing of the
 # kernelcache is in there
 ( cd out && find native-kexts -type f -name '*.o' | sort > "$WORK/kext-objects.txt" )
