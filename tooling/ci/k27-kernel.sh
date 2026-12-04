@@ -151,11 +151,13 @@ stage_kdk() {
   fi
   local payload; payload=$(find "$pkgx" -type d -name '*.kdk' | head -1)
   if [ -z "$payload" ]; then
-    echo "no KDK payload in $KDK_DMG; diagnostics:" >&2
-    echo "== dmg root:" >&2; ls -la "$mnt" >&2
-    echo "== expanded root:" >&2; ls -la "$pkgx" >&2
-    echo "== pkg members:" >&2; xar -tf "$mnt"/*.pkg 2>/dev/null | head -20 >&2
-    echo "== expanded kdk dirs:" >&2; find "$pkgx" -maxdepth 6 -iname '*.kdk' -o -maxdepth 6 -iname 'Payload' | head -20 >&2
+    echo "no KDK payload in expanded pkg; trying installer" >&2
+    echo "== KDK.pkg contents:" >&2; ls -la "$pkgx/KDK.pkg" 2>/dev/null >&2
+    sudo installer -pkg "$mnt"/KernelDebugKit.pkg -target / -verboseR 2>&1 | tail -5 >&2 || true
+    payload=$(find /Library/Developer/KDKs -maxdepth 1 -type d -name '*.kdk' 2>/dev/null | head -1)
+  fi
+  if [ -z "$payload" ]; then
+    echo "no KDK payload in $KDK_DMG" >&2
     exit 1
   fi
   mkdir -p "$K"
