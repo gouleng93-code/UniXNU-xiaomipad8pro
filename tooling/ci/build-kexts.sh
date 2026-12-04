@@ -23,14 +23,7 @@ if [ -d "$FRH" ] && [ -d "$KDKH" ]; then
   rsync -a --ignore-existing "$KDKH/" "$FRH/"
 fi
 # and put the KDK Kernel headers on the compiler search path for every kext TU
-SDKIP=$(xcrun --show-sdk-path 2>/dev/null)/usr/include
-if [ -d "$KDKH" ]; then
-  export CPATH="$KDKH${CPATH:+:$CPATH}"
-fi
-if [ -d "$SDKIP" ]; then
-  export CPATH="$SDKIP${CPATH:+:$CPATH}"
-fi
-echo "CPATH=$CPATH"
+# (no CPATH: the KDK headers are merged into the k273 tree's fakeroot after prepare)
 echo "DIAG sdk=$(xcrun --show-sdk-path 2>/dev/null || echo none)"
 echo "DIAG xcode-select=$(xcode-select -p 2>/dev/null || echo none)"
 for d in "$M/out/k27/kdk-notb" "/Library/Developer/KDKs"; do
@@ -51,6 +44,12 @@ bash tooling/ci/with-kernelcache.sh bash -c '
   if [ $prc -ne 0 ]; then echo "prepare-k27-tree failed rc=$prc"; echo "$PREP" | tail -40; exit 1; fi
   K=$(echo "$PREP" | tail -1)
   echo "prepare-k27-tree: $K"
+  KDKI=$M/out/k27/kdk-notb/System/Library/Frameworks/Kernel.framework/Headers
+  FRK=$T/out/x12377/fakeroot/System/Library/Frameworks/Kernel.framework/Versions/A/Headers
+  if [ -d "$KDKI" ] && [ -d "$FRK" ]; then
+    echo "merging KDK Kernel headers into the k273 fakeroot"
+    rsync -a --ignore-existing "$KDKI/" "$FRK/"
+  fi
   [ -f "$K" ] || { echo "prepare-k27-tree.sh gave no kernel" >&2; exit 1; }
   cp "$K" "$OUT/kernel-k273-native.macho"
   PIANO_K27_TREE=$T K27_KERNEL=$K KC_BASE=$K273_KC KC_BUILDER=k27/kc-build273-piano.py PIANO_ADT_IDENTITY=configs/k273-adt.toml \
