@@ -21,6 +21,11 @@ if [ -d "$FRH" ] && [ -d "$KDKH" ]; then
   echo "merging KDK Kernel.framework headers into the fakeroot"
   rsync -a --ignore-existing "$KDKH/" "$FRH/"
 fi
+# and put the KDK Kernel headers on the compiler search path for every kext TU
+if [ -d "$KDKH" ]; then
+  export CPATH="$KDKH${CPATH:+:$CPATH}"
+  echo "CPATH=$CPATH"
+fi
 echo "DIAG sdk=$(xcrun --show-sdk-path 2>/dev/null || echo none)"
 echo "DIAG xcode-select=$(xcode-select -p 2>/dev/null || echo none)"
 for d in "$M/out/k27/kdk-notb" "/Library/Developer/KDKs"; do
