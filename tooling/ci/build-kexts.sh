@@ -13,6 +13,15 @@ D=$(cd "$(dirname "$0")/../.." && pwd); cd "$D"
 WORK=${WORK:-$PWD/out/ci}; OUT=${OUT:-$WORK/out}; M=${K27_DIR:-$WORK/k27-tree}; TOP=${K27_TREE_TOP:-0066}
 [ -f "$M/out/k27/kernel-k27-$TOP-native.macho" ] || { echo "no $M/out/k27/kernel-k27-$TOP-native.macho: tooling/ci/k27-kernel.sh first" >&2; exit 1; }
 mkdir -p "$OUT" out/k27 out/k273
+echo "DIAG sdk=$(xcrun --show-sdk-path 2>/dev/null || echo none)"
+echo "DIAG xcode-select=$(xcode-select -p 2>/dev/null || echo none)"
+for d in "$M/out/k27/kdk-notb" "/Library/Developer/KDKs"; do
+  echo "DIAG dir $d:"; ls "$d" 2>&1 | head -5
+done
+echo "DIAG find header:"; find "$M" -name 'IOBlockStorageDevice.h' 2>/dev/null | head -5
+find /Library/Developer/KDKs -name 'IOBlockStorageDevice.h' 2>/dev/null | head -5
+find "$(xcrun --show-sdk-path 2>/dev/null)" -name 'IOBlockStorageDevice.h' 2>/dev/null | head -5
+find /Applications -maxdepth 6 -name 'IOBlockStorageDevice.h' 2>/dev/null | head -5
 export WORK OUT M TOP
 bash tooling/ci/with-kernelcache.sh bash -c '
   set -euo pipefail
