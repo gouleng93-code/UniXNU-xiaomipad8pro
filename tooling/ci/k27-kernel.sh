@@ -163,6 +163,12 @@ stage_kdk() {
   mkdir -p "$K"
   # headers and the kernel-support headers only: no kernels, no libraries are kept (nothing Apple-built is linked into ours)
   rsync -a --include='*/' --include='*.h' --include='*.modulemap' --include='*.plist' --exclude='*' "$payload/System" "$payload/usr" "$K/"
+  # kext sources also include Kernel.framework headers shipped in the Xcode SDK
+  local sdk; sdk=$(xcrun --show-sdk-path 2>/dev/null || true)
+  if [ -n "$sdk" ] && [ -d "$sdk/System/Library/Frameworks/Kernel.framework/Headers" ]; then
+    mkdir -p "$K/System/Library/Frameworks/Kernel.framework/Headers"
+    rsync -a --ignore-existing "$sdk/System/Library/Frameworks/Kernel.framework/Headers/" "$K/System/Library/Frameworks/Kernel.framework/Headers/"
+  fi
   find "$K" -iname '*Tightbeam*' -prune -exec rm -rf {} +
   rm -rf "$pkgx"
 }
