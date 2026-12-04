@@ -44,7 +44,13 @@ export WORK OUT M TOP
 bash tooling/ci/with-kernelcache.sh bash -c '
   set -euo pipefail
   T=$WORK/k273-tree
-  K=$(K273_TREE=$T PIANO_K27_TREE=$M bash tooling/k273/prepare-k27-tree.sh "$TOP" | tail -1)
+  set +e
+  PREP=$(K273_TREE=$T PIANO_K27_TREE=$M bash tooling/k273/prepare-k27-tree.sh "$TOP" 2>&1)
+  prc=$?
+  set -e
+  if [ $prc -ne 0 ]; then echo "prepare-k27-tree failed rc=$prc"; echo "$PREP" | tail -40; exit 1; fi
+  K=$(echo "$PREP" | tail -1)
+  echo "prepare-k27-tree: $K"
   [ -f "$K" ] || { echo "prepare-k27-tree.sh gave no kernel" >&2; exit 1; }
   cp "$K" "$OUT/kernel-k273-native.macho"
   PIANO_K27_TREE=$T K27_KERNEL=$K KC_BASE=$K273_KC KC_BUILDER=k27/kc-build273-piano.py PIANO_ADT_IDENTITY=configs/k273-adt.toml \
