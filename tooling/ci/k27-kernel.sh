@@ -144,8 +144,12 @@ stage_kdk() {
   mkdir -p "$mnt"; hdiutil attach -quiet -nobrowse -readonly -mountpoint "$mnt" "$KDK_DMG"
   trap 'hdiutil detach -quiet "$mnt" || true' RETURN
   rm -rf "$pkgx"; pkgutil --expand-full "$mnt"/*.pkg "$pkgx"
-  local payload; payload=$(find "$pkgx" -type d -path '*Payload/Library/Developer/KDKs/*.kdk' | head -1)
-  [ -n "$payload" ] || { echo "no KDK payload in $KDK_DMG" >&2; exit 1; }
+  local payload; payload=$(find "$pkgx" -type d -name '*.kdk' | head -1)
+  if [ -z "$payload" ]; then
+    echo "no KDK payload in $KDK_DMG; expanded tree:" >&2
+    find "$pkgx" -maxdepth 5 | head -40 >&2
+    exit 1
+  fi
   mkdir -p "$K"
   # headers and the kernel-support headers only: no kernels, no libraries are kept (nothing Apple-built is linked into ours)
   rsync -a --include='*/' --include='*.h' --include='*.modulemap' --include='*.plist' --exclude='*' "$payload/System" "$payload/usr" "$K/"
