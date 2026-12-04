@@ -44,11 +44,28 @@ bash tooling/ci/with-kernelcache.sh bash -c '
   if [ $prc -ne 0 ]; then echo "prepare-k27-tree failed rc=$prc"; echo "$PREP" | tail -40; exit 1; fi
   K=$(echo "$PREP" | tail -1)
   echo "prepare-k27-tree: $K"
-  KDKI=$M/out/k27/kdk-notb/System/Library/Frameworks/Kernel.framework/Headers
-  FRK=$T/out/x12377/fakeroot/System/Library/Frameworks/Kernel.framework/Versions/A/Headers
-  if [ -d "$KDKI" ] && [ -d "$FRK" ]; then
-    echo "merging KDK Kernel headers into the k273 fakeroot"
-    rsync -a --ignore-existing "$KDKI/" "$FRK/"
+  FW=$T/out/x12377/fakeroot/System/Library/Frameworks
+  SDKFW=$(xcrun --show-sdk-path 2>/dev/null)/System/Library/Frameworks
+  for fw in Kernel IOKit; do
+    for dst in "$FW/$fw.framework/Headers" "$FW/$fw.framework/Versions/A/Headers"; do
+      [ -d "$dst" ] || continue
+      if [ -d "$SDKFW/$fw.framework/Versions/A/Headers" ]; then
+        echo "merging SDK $fw headers into $dst"
+        rsync -a --ignore-existing "$SDKFW/$fw.framework/Versions/A/Headers/" "$dst/"
+      fi
+      if [ -d "$M/out/k27/kdk-notb/System/Library/Frameworks/$fw.framework/Headers" ]; then
+        echo "merging KDK $fw headers into $dst"
+        rsync -a --ignore-existing "$M/out/k27/kdk-notb/System/Library/Frameworks/$fw.framework/Headers/" "$dst/"
+      fi
+    done
+  done
+  # TargetConditionals.h and friends live in the SDK's usr/include
+  SDKINC=$(xcrun --show-sdk-path 2>/dev/null)/usr/include
+  FRINC=$T/out/x12377/fakeroot/usr/include
+  if [ -d "$SDKINC" ] && [ -d "$FRINC" ]; then
+    for h in TargetConditionals.h Availability.h AvailabilityInternal.h AvailabilityVersions.h; do
+      [ -f "$SDKINC/$h" ] && [ ! -e "$FRINC/$h" ] && cp "$SDKINC/$h" "$FRINC/$h" && echo "copied $h"
+    done
   fi
   [ -f "$K" ] || { echo "prepare-k27-tree.sh gave no kernel" >&2; exit 1; }
   cp "$K" "$OUT/kernel-k273-native.macho"
