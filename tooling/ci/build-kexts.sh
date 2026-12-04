@@ -13,6 +13,14 @@ D=$(cd "$(dirname "$0")/../.." && pwd); cd "$D"
 WORK=${WORK:-$PWD/out/ci}; OUT=${OUT:-$WORK/out}; M=${K27_DIR:-$WORK/k27-tree}; TOP=${K27_TREE_TOP:-0066}
 [ -f "$M/out/k27/kernel-k27-$TOP-native.macho" ] || { echo "no $M/out/k27/kernel-k27-$TOP-native.macho: tooling/ci/k27-kernel.sh first" >&2; exit 1; }
 mkdir -p "$OUT" out/k27 out/k273
+# kext sources include <IOKit/storage/...>; the fakeroot's Kernel.framework headers only carry IOKitUser for those,
+# so merge the KDK's Kernel.framework headers into the fakeroot (adds IOKit/storage, IOKit/..., keeps existing files).
+FRH=$M/out/x12377/fakeroot/System/Library/Frameworks/Kernel.framework/Versions/A/Headers
+KDKH=$M/out/k27/kdk-notb/System/Library/Frameworks/Kernel.framework/Headers
+if [ -d "$FRH" ] && [ -d "$KDKH" ]; then
+  echo "merging KDK Kernel.framework headers into the fakeroot"
+  rsync -a --ignore-existing "$KDKH/" "$FRH/"
+fi
 echo "DIAG sdk=$(xcrun --show-sdk-path 2>/dev/null || echo none)"
 echo "DIAG xcode-select=$(xcode-select -p 2>/dev/null || echo none)"
 for d in "$M/out/k27/kdk-notb" "/Library/Developer/KDKs"; do
