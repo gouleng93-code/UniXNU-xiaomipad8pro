@@ -22,10 +22,14 @@ if [ -d "$FRH" ] && [ -d "$KDKH" ]; then
   rsync -a --ignore-existing "$KDKH/" "$FRH/"
 fi
 # and put the KDK Kernel headers on the compiler search path for every kext TU
+SDKIP=$(xcrun --show-sdk-path 2>/dev/null)/usr/include
 if [ -d "$KDKH" ]; then
   export CPATH="$KDKH${CPATH:+:$CPATH}"
-  echo "CPATH=$CPATH"
 fi
+if [ -d "$SDKIP" ]; then
+  export CPATH="$SDKIP${CPATH:+:$CPATH}"
+fi
+echo "CPATH=$CPATH"
 echo "DIAG sdk=$(xcrun --show-sdk-path 2>/dev/null || echo none)"
 echo "DIAG xcode-select=$(xcode-select -p 2>/dev/null || echo none)"
 for d in "$M/out/k27/kdk-notb" "/Library/Developer/KDKs"; do
