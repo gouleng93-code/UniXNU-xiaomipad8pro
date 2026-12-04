@@ -143,9 +143,10 @@ stage_kdk() {
   local mnt=$WORK/kdk-mnt pkgx=$WORK/kdk-pkg
   mkdir -p "$mnt"; hdiutil attach -quiet -nobrowse -readonly -mountpoint "$mnt" "$KDK_DMG"
   trap 'hdiutil detach -quiet "$mnt" || true' RETURN
-  rm -rf "$pkgx"; pkgutil --expand-full "$mnt"/*.pkg "$pkgx"
-  # the outer product archive expands to KDK.pkg / KDK_SDK.pkg; expand the KDK component too
-  if [ -d "$pkgx/KDK.pkg" ]; then
+  rm -rf "$pkgx"; mkdir -p "$pkgx"
+  # unpack the product archive as files, then expand the KDK component pkg itself
+  ( cd "$pkgx" && xar -xf "$mnt"/KernelDebugKit.pkg )
+  if [ -f "$pkgx/KDK.pkg" ]; then
     pkgutil --expand-full "$pkgx/KDK.pkg" "$pkgx/KDK-full"
   fi
   local payload; payload=$(find "$pkgx" -type d -name '*.kdk' | head -1)
