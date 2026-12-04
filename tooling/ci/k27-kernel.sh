@@ -144,6 +144,10 @@ stage_kdk() {
   mkdir -p "$mnt"; hdiutil attach -quiet -nobrowse -readonly -mountpoint "$mnt" "$KDK_DMG"
   trap 'hdiutil detach -quiet "$mnt" || true' RETURN
   rm -rf "$pkgx"; pkgutil --expand-full "$mnt"/*.pkg "$pkgx"
+  # the outer product archive expands to KDK.pkg / KDK_SDK.pkg; expand the KDK component too
+  if [ -d "$pkgx/KDK.pkg" ]; then
+    pkgutil --expand-full "$pkgx/KDK.pkg" "$pkgx/KDK-full"
+  fi
   local payload; payload=$(find "$pkgx" -type d -name '*.kdk' | head -1)
   if [ -z "$payload" ]; then
     echo "no KDK payload in $KDK_DMG; diagnostics:" >&2
