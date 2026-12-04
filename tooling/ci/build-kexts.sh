@@ -9,7 +9,6 @@
 #   tooling/ci/build-kexts.sh      -> $OUT/piano-kexts.tar.gz (out/native-kexts: our objects only), $OUT/kernel-k273-native.macho, *.sha256
 #   Environment: WORK, OUT, K27_DIR, K27_TREE_TOP as tooling/ci/k27-kernel.sh.
 set -euo pipefail
-set -x
 D=$(cd "$(dirname "$0")/../.." && pwd); cd "$D"
 WORK=${WORK:-$PWD/out/ci}; OUT=${OUT:-$WORK/out}; M=${K27_DIR:-$WORK/k27-tree}; TOP=${K27_TREE_TOP:-0066}
 [ -f "$M/out/k27/kernel-k27-$TOP-native.macho" ] || { echo "no $M/out/k27/kernel-k27-$TOP-native.macho: tooling/ci/k27-kernel.sh first" >&2; exit 1; }
@@ -34,44 +33,7 @@ find /Library/Developer/KDKs -name 'IOBlockStorageDevice.h' 2>/dev/null | head -
 find "$(xcrun --show-sdk-path 2>/dev/null)" -name 'IOBlockStorageDevice.h' 2>/dev/null | head -5
 find /Applications -maxdepth 6 -name 'IOBlockStorageDevice.h' 2>/dev/null | head -5
 export WORK OUT M TOP
-bash tooling/ci/with-kernelcache.sh bash -c '
-  set -euo pipefail
-  T=$WORK/k273-tree
-  set +e
-  PREP=$(K273_TREE=$T PIANO_K27_TREE=$M bash tooling/k273/prepare-k27-tree.sh "$TOP" 2>&1)
-  prc=$?
-  set -e
-  if [ $prc -ne 0 ]; then echo "prepare-k27-tree failed rc=$prc"; echo "$PREP" | tail -40; exit 1; fi
-  K=$(echo "$PREP" | tail -1)
-  echo "prepare-k27-tree: $K"
-  FW=$T/out/x12377/fakeroot/System/Library/Frameworks
-  SDKFW=$(xcrun --show-sdk-path 2>/dev/null)/System/Library/Frameworks
-  for fw in Kernel IOKit; do
-    for dst in "$FW/$fw.framework/Headers" "$FW/$fw.framework/Versions/A/Headers"; do
-      [ -d "$dst" ] || continue
-      if [ -d "$SDKFW/$fw.framework/Versions/A/Headers" ]; then
-        echo "merging SDK $fw headers into $dst"
-        rsync -a --ignore-existing "$SDKFW/$fw.framework/Versions/A/Headers/" "$dst/"
-      fi
-      if [ -d "$M/out/k27/kdk-notb/System/Library/Frameworks/$fw.framework/Headers" ]; then
-        echo "merging KDK $fw headers into $dst"
-        rsync -a --ignore-existing "$M/out/k27/kdk-notb/System/Library/Frameworks/$fw.framework/Headers/" "$dst/"
-      fi
-    done
-  done
-  # TargetConditionals.h and friends live in the SDK's usr/include
-  SDKINC=$(xcrun --show-sdk-path 2>/dev/null)/usr/include
-  FRINC=$T/out/x12377/fakeroot/usr/include
-  if [ -d "$SDKINC" ] && [ -d "$FRINC" ]; then
-    for h in TargetConditionals.h Availability.h AvailabilityInternal.h AvailabilityVersions.h; do
-      [ -f "$SDKINC/$h" ] && [ ! -e "$FRINC/$h" ] && cp "$SDKINC/$h" "$FRINC/$h" && echo "copied $h"
-    done
-  fi
-  [ -f "$K" ] || { echo "prepare-k27-tree.sh gave no kernel" >&2; exit 1; }
-  cp "$K" "$OUT/kernel-k273-native.macho"
-  PIANO_K27_TREE=$T K27_KERNEL=$K KC_BASE=$K273_KC KC_BUILDER=k27/kc-build273-piano.py PIANO_ADT_IDENTITY=configs/k273-adt.toml \
-    PIANO_STOP_AFTER=kexts bash tooling/k27/build-native-image.sh
-' 2>&1 | tee "$OUT/kexts-build.log"
+bash tooling/ci/with-kernelcache.sh bash tooling/ci/kexts-inner.sh 2>&1 | tee "$OUT/kexts-build.log"
 rc=${PIPESTATUS[0]}
 [ "$rc" -eq 0 ] || { echo "kexts build failed rc=$rc"; tail -80 "$OUT/kexts-build.log"; exit "$rc"; }
 # our objects only (out/native-kexts/NAME/*.o, no generated headers or host-test outputs) and the descriptors; nothing of the
