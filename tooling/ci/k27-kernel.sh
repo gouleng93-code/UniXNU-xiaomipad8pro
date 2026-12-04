@@ -146,8 +146,11 @@ stage_kdk() {
   rm -rf "$pkgx"; pkgutil --expand-full "$mnt"/*.pkg "$pkgx"
   local payload; payload=$(find "$pkgx" -type d -name '*.kdk' | head -1)
   if [ -z "$payload" ]; then
-    echo "no KDK payload in $KDK_DMG; expanded tree:" >&2
-    find "$pkgx" -maxdepth 5 | head -40 >&2
+    echo "no KDK payload in $KDK_DMG; diagnostics:" >&2
+    echo "== dmg root:" >&2; ls -la "$mnt" >&2
+    echo "== expanded root:" >&2; ls -la "$pkgx" >&2
+    echo "== pkg members:" >&2; xar -tf "$mnt"/*.pkg 2>/dev/null | head -20 >&2
+    echo "== expanded kdk dirs:" >&2; find "$pkgx" -maxdepth 6 -iname '*.kdk' -o -maxdepth 6 -iname 'Payload' | head -20 >&2
     exit 1
   fi
   mkdir -p "$K"
